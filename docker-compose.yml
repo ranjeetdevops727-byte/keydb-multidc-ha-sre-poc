@@ -1,0 +1,71 @@
+services:
+  keydb-dc1-primary:
+    image: eqalpha/keydb:latest
+    container_name: keydb-dc1-primary
+    command: keydb-server /etc/keydb/keydb.conf
+    volumes:
+      - ./keydb.conf:/etc/keydb/keydb.conf:ro
+    ports:
+      - "6379:6379"
+    networks:
+      - dc1_net
+      - inter_dc_net
+
+  keydb-dc1-replica:
+    image: eqalpha/keydb:latest
+    container_name: keydb-dc1-replica
+    command: keydb-server /etc/keydb/keydb.conf --replicaof keydb-dc1-primary 6379
+    volumes:
+      - ./keydb.conf:/etc/keydb/keydb.conf:ro
+    ports:
+      - "6380:6379"
+    depends_on:
+      - keydb-dc1-primary
+    networks:
+      - dc1_net
+
+  keydb-dc2-primary:
+    image: eqalpha/keydb:latest
+    container_name: keydb-dc2-primary
+    command: keydb-server /etc/keydb/keydb.conf --replicaof keydb-dc1-primary 6379
+    volumes:
+      - ./keydb.conf:/etc/keydb/keydb.conf:ro
+    ports:
+      - "6381:6379"
+    depends_on:
+      - keydb-dc1-primary
+    networks:
+      - dc2_net
+      - inter_dc_net
+
+  keydb-dc2-replica:
+    image: eqalpha/keydb:latest
+    container_name: keydb-dc2-replica
+    command: keydb-server /etc/keydb/keydb.conf --replicaof keydb-dc2-primary 6379
+    volumes:
+      - ./keydb.conf:/etc/keydb/keydb.conf:ro
+    ports:
+      - "6382:6379"
+    depends_on:
+      - keydb-dc2-primary
+    networks:
+      - dc2_net
+
+  haproxy:
+    image: haproxy:2.9-alpine
+    container_name: keydb-haproxy
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    ports:
+      - "6300:6300"
+    depends_on:
+      - keydb-dc1-primary
+      - keydb-dc2-primary
+    networks:
+      - dc1_net
+      - dc2_net
+
+networks:
+  dc1_net:
+  dc2_net:
+  inter_dc_net:

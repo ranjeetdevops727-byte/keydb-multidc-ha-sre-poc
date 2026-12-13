@@ -1,0 +1,38 @@
+groups:
+  - name: keydb_sre_alerts
+    rules:
+      - alert: KeyDBNodeDown
+        expr: redis_up == 0
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "KeyDB node down ({{ $labels.instance }})"
+          description: "Node {{ $labels.instance }} is unreachable for more than 10 seconds."
+
+      - alert: KeyDBHighMemoryUsage
+        expr: (redis_memory_used_bytes / redis_memory_max_bytes) * 100 > 85
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: "Memory usage exceeded 85% of maxmemory."
+
+      - alert: KeyDBReplicationBroken
+        expr: redis_master_link_up == 0
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Replication link down on {{ $labels.instance }}"
+          description: "Replica lost connection to its upstream primary."
+
+      - alert: KeyDBReplicationLagHigh
+        expr: redis_master_last_io_seconds_ago > 5
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "High replication lag on {{ $labels.instance }}"
+          description: "No replication I/O received from primary in over 5 seconds."
